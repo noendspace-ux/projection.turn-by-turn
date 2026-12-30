@@ -76,10 +76,11 @@ postuninstall=scripts/postun.sh
 ;   sent as white. Checked against Kia's engine log ([NEngRG][P][Lane] dir: idx: valid:, ONPE 260507) and photos of its
 ;   lanes: 17 of 18 kinds of lane equal, the other has four arrows and the frame three. "lane frame" logs what is sent.
 ; Exit picture (1.4.9): the HUD's road with the exit in orange, updateCluDataNew_14 (docs/ar-hud-atlas.md 11). exitPic, from
-;   sendHud, shows it from 1320 m to a highway off-ramp (iAP2 22 left, 23 right; 8 by the phone's lanes, without them no
-;   picture), of two lanes when the phone counts two, else of three. Kia's navigation: 4 5 from 1312 m to Belt Pkwy exit 11N.
-;   Not while the lanes to take lead past an exit before it (28A before 28B: straight on): lanesPass reads the lanes shown, or,
-;   when none are, those of the junction after the last one shown (sLaneTake, sLaneSeen), and lets the picture go from 400 m.
+;   sendHud, shows it for a highway off-ramp (iAP2 22 left, 23 right; 8 by the phone's lanes, without them no picture),
+;   of two lanes when the phone counts two, else of three. It comes within the 457 m in which ArHud has the cluster draw the
+;   exit's road, so both screens change together: from 1320 m it was up before a merge ahead of BQE exit 24. (Kia's navigation:
+;   4 5 from 1312 m to Belt Pkwy exit 11N.) Not while the lanes shown lead past an exit before it (28A before 28B: straight
+;   on): lanesPass, by the directions to take in sLaneTake.
 ; Next turn (1.4.9): Apple Maps names only the current maneuver in the current list. sendHud then takes the one after it
 ;   from the route's list (nextOf), at any distance (e/v DO). An entry without an exit angle followed by one of
 ;   the same type with it is the same turn: the second counts. So does the second of two arrivals, if it

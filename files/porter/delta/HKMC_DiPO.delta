@@ -1929,28 +1929,18 @@ A sendHudDist(FI)V 113
 
     return-void
 .end method
-A lanesPass(ZI)Z 62
-.method private static lanesPass(ZI)Z
-    .registers 6
+A lanesPass(Z)Z 52
+.method private static lanesPass(Z)Z
+    .registers 4
 
-    # Whether the lanes to take lead past the exit: 28A comes before 28B, and there the way is straight on.
-    # p0 the exit is on the right, p1 metres to it. The phone names the lanes of each junction, shown or not.
+    # Whether the lanes shown lead past the exit: 28A comes before 28B, and there the way is straight on.
+    # p0 the exit is on the right
+    sget-boolean v0, Lcom/daudio/app/dipo/e/u;->sLaneOn:Z
+
+    if-eqz v0, :lp_no
+
     sget v0, Lcom/daudio/app/dipo/e/u;->sLaneCur:I
 
-    sget-boolean v1, Lcom/daudio/app/dipo/e/u;->sLaneOn:Z
-
-    if-nez v1, :lp_lanes
-
-    # none shown: the junction after the last one shown. The phone shows lanes from farther than 400 m.
-    const/16 v1, 0x190
-
-    if-le p1, v1, :lp_no
-
-    sget v0, Lcom/daudio/app/dipo/e/u;->sLaneSeen:I
-
-    add-int/lit8 v0, v0, 0x1
-
-    :lp_lanes
     sget-object v1, Lcom/daudio/app/dipo/e/u;->sLaneTake:Ljava/util/HashMap;
 
     invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
@@ -1992,11 +1982,11 @@ A lanesPass(ZI)Z 62
 
     return v0
 .end method
-A exitPic(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V 198
+A exitPic(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V 196
 .method private exitPic(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V
     .registers 15
 
-    # The HUD's picture of a highway exit, as Kia's navigation shows it: from 1320 m to the exit. A picture is the road
+    # The HUD's picture of a highway exit, while the cluster draws the exit's road: from epp/ArHud's 457 m. A picture is the road
     # and the way on it: 4 5 right exit of three lanes, 7 9 of two, 1 2 left exit of three, 10 12 of two.
     # p1 the turn's icon, p2 the phone, p3 its route update
     const/4 v0, 0x0
@@ -2024,7 +2014,7 @@ A exitPic(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V 198
 
     if-lez v3, :ep_put
 
-    const/16 v4, 0x528
+    const/16 v4, 0x1c9
 
     if-gt v3, v4, :ep_put
 
@@ -2149,9 +2139,7 @@ A exitPic(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V 198
 
     # not while the lanes lead past an exit before this one; three lanes unless the phone counts fewer
     :ep_road
-    iget v6, p3, Lcom/daudio/app/dipo/e/c;->ba:I
-
-    invoke-static {v2, v6}, Lcom/daudio/app/dipo/e/u;->lanesPass(ZI)Z
+    invoke-static {v2}, Lcom/daudio/app/dipo/e/u;->lanesPass(Z)Z
 
     move-result v6
 
@@ -2821,7 +2809,7 @@ A sessUp()Z 54
 
     return v0
 .end method
-A applyLanes(Ljava/lang/Object;)V 310
+A applyLanes(Ljava/lang/Object;)V 302
 .method public static applyLanes(Ljava/lang/Object;)V
     .registers 16
 
@@ -3120,19 +3108,11 @@ A applyLanes(Ljava/lang/Object;)V 310
 
     invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
-    # the first lanes of a route: none of its own shown yet
-    if-nez v14, :al_flush
-
-    const/4 v0, -0x1
-
-    sput v0, Lcom/daudio/app/dipo/e/u;->sLaneSeen:I
-
-    :al_flush
     invoke-static {}, Lcom/daudio/app/dipo/e/u;->flushLanes()V
 
     return-void
 .end method
-A noteLanes(Lcom/daudio/app/dipo/e/c;)V 27
+A noteLanes(Lcom/daudio/app/dipo/e/c;)V 20
 .method static noteLanes(Lcom/daudio/app/dipo/e/c;)V
     .registers 2
 
@@ -3149,18 +3129,11 @@ A noteLanes(Lcom/daudio/app/dipo/e/c;)V 27
 
     sput v0, Lcom/daudio/app/dipo/e/u;->sLaneCur:I
 
-    sget-boolean v1, Lcom/daudio/app/dipo/e/u;->sLaneOn:Z
-
-    if-eqz v1, :nl_flush
-
-    sput v0, Lcom/daudio/app/dipo/e/u;->sLaneSeen:I
-
-    :nl_flush
     invoke-static {}, Lcom/daudio/app/dipo/e/u;->flushLanes()V
 
     return-void
 .end method
-A clearLanes()V 23
+A clearLanes()V 19
 .method static clearLanes()V
     .registers 2
 
@@ -3175,10 +3148,6 @@ A clearLanes()V 23
     sget-object v0, Lcom/daudio/app/dipo/e/u;->sLaneTake:Ljava/util/HashMap;
 
     invoke-virtual {v0}, Ljava/util/HashMap;->clear()V
-
-    const/4 v0, -0x1
-
-    sput v0, Lcom/daudio/app/dipo/e/u;->sLaneSeen:I
 
     invoke-static {}, Lcom/daudio/app/dipo/e/u;->flushLanes()V
 
@@ -3370,8 +3339,6 @@ F sLaneMap:Ljava/util/HashMap; 1
 .field private static sLaneMap:Ljava/util/HashMap;
 F sLaneTake:Ljava/util/HashMap; 1
 .field private static sLaneTake:Ljava/util/HashMap;
-F sLaneSeen:I 1
-.field private static sLaneSeen:I
 F mHudType:I 1
 .field private mHudType:I
 F mHudNext:I 1
@@ -6158,7 +6125,7 @@ R Lcom/daudio/app/dipo/e/u; laneGlyphs(II)[I
 R Lcom/daudio/app/dipo/e/u; laneIcon(I)I
 R Lcom/daudio/app/dipo/e/u; laneLog(I[B)V
 R Lcom/daudio/app/dipo/e/u; laneOne(Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;)[I
-R Lcom/daudio/app/dipo/e/u; lanesPass(ZI)Z
+R Lcom/daudio/app/dipo/e/u; lanesPass(Z)Z
 R Lcom/daudio/app/dipo/e/u; mContext:Landroid/content/Context;
 R Lcom/daudio/app/dipo/e/u; mExitPic:I
 R Lcom/daudio/app/dipo/e/u; mHudGap:I
@@ -6177,7 +6144,6 @@ R Lcom/daudio/app/dipo/e/u; repush(I)V
 R Lcom/daudio/app/dipo/e/u; sLaneCur:I
 R Lcom/daudio/app/dipo/e/u; sLaneMap:Ljava/util/HashMap;
 R Lcom/daudio/app/dipo/e/u; sLaneOn:Z
-R Lcom/daudio/app/dipo/e/u; sLaneSeen:I
 R Lcom/daudio/app/dipo/e/u; sLaneTake:Ljava/util/HashMap;
 R Lcom/daudio/app/dipo/e/u; sNavi:Lcom/daudio/app/dipo/e/u;
 R Lcom/daudio/app/dipo/e/u; sendHud(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V
