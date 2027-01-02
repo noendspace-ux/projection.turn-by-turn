@@ -69,6 +69,8 @@ postuninstall=scripts/postun.sh
 ; Side roads (1.4.9): e/u.a calls eppRemember before its switch on the maneuver type. It was called only in the branch for
 ;   types without an icon of their own, so plain turns (1, 2, ...) had no junction roads and no exit angle.
 ; Lanes (1.4.9): libiap2session.so drops 0x5204; bin/lp-lanes (native/lanes/lanes.c) repairs it on the firmware it knows.
+;   projection.ev-routing patches the same library; either package may come first. The handler row with the wrong number is
+;   its own (0x4300), so lp-lanes leaves the row alone and hooks the end of the library's search for a handler.
 ;   The phone sends one item per lane and one per arrow: applyLanes and laneOne kept the last of each, and laneIcon took
 ;   the unsigned 16-bit angles as they are (65446 is -90).
 ; Lane frame (1.4.9): the byte per lane is two bits per arrow, 1 white (take it), 3 grey, not one status, and a lane with

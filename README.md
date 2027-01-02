@@ -16,8 +16,8 @@ A [NEMESIS](https://github.com/xwtk/hmg_nemesis) package (`id=projection.turn-by
   apps they are made from belong to the manufacturer and are not published (`native/porter/` stays out of git).
 - `bin/lp-bar` (NDK r21e): `armv7a-linux-androideabi19-clang -O2 -fPIE -pie -s -Wl,-z,max-page-size=4096 -o bin/lp-bar
   native/bar/bar.c`, then projection.carplay-aa's `native/livepatch/strip_gnu_dynamic.py bin/lp-bar`.
-- `bin/lp-lanes` (static, zig 0.13): `zig cc -target arm-linux-musleabi -mcpu=generic+v7a -static -Os -s -o bin/lp-lanes
-  native/lanes/lanes.c`.
+- `bin/lp-lanes`: as `bin/lp-bar`, from `native/lanes/lanes.c`. The code it puts into the library is assembled from
+  `native/lanes/lanes.S` (the command is in the file).
 
 ## Tests
 
@@ -32,6 +32,10 @@ A [NEMESIS](https://github.com/xwtk/hmg_nemesis) package (`id=projection.turn-by
 - `python3 -I tests/check_bar.py <host lp-bar> <automotive-service.odex>...`: applies the distance bar patch to real
   firmware files, checks that nothing else in them changes and runs the two patched methods in a small interpreter. It
   needs the firmware, so it does not run on GitHub. Host build: `cc -O2 -Wall -Wextra -o lp-bar.host native/bar/bar.c`.
+- `python3 tests/check_lanes.py <host lp-lanes> <libiap2session.so> [<host livepatch of projection-tools>]`: patches the
+  260507 firmware's iAP2 library and runs it in a CPU emulator: lanes, exit numbers and the route request, alone and with
+  projection.ev-routing's patch before or after. Needs the firmware and the `unicorn` and `pyelftools` modules, so it
+  does not run on GitHub either. Host build: `cc -O2 -Wall -Wextra -o lp-lanes.host native/lanes/lanes.c`.
 
 ## History
 

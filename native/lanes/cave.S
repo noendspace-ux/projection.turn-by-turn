@@ -17,12 +17,12 @@
         ldr     r0, list
         add     r0, pc                  @ 0x349e0, the lane's parameter list: index, status, angles, highlighted angle
         movs    r1, #4
-        bl      iAP2SessionPacketParseParamListNew      @ 0x19f88
+        bl      PARSE                   @ iAP2SessionPacketParseParamListNew
         movs    r0, #0
         add     sp, #0x18
         pop     {r4, pc}
         .balign 4
-        .space  16
+        .space  20
 list:   .word   0x349e0 - (0x2e35e + 4)
 name:   .asciz  "LaneInformation"
 @ A place for one value while it is parsed: the message's component id in the context, which is passed on by then.

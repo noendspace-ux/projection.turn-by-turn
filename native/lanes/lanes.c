@@ -7,16 +7,20 @@
  * msgType=0x5204", because
  *   - its row in iAP2CtlHandleMsgFuncList has the maneuver message's number, 0x5202, and
  *   - iAP2ControlLaneInformationGroup, the parser of one lane, is empty (return 0).
- * This sets the number, and gives the empty parser a body: one iAP2SessionPacketParseParamListNew call with the library's
- * own (unused) list of the lane's four values, as its other group parsers do. The code is in the zeros between the code
- * segment's end and the next segment in the file, on a page that is mapped already. cave.S is the source of CODE.
+ * This calls the lanes' handler where the library finds no row for a message, and gives the empty parser a body: one
+ * iAP2SessionPacketParseParamListNew call with the library's own (unused) list of the lane's four values, as its other
+ * group parsers do. The code is in the zeros between the code segment's end and the next segment in the file, on a page that
+ * is mapped already. cave.S is the source of CODE.
  *
  * Exit numbers: the phone puts ExitInfo (item 13, a string) into RouteGuidanceManeuverUpdate (0x5202) only when
  * StartRouteGuidanceUpdates (0x5200) has SupportsExitInfo (item 3, no value). exit.S is the source of EXIT, the code after
  * CODE: the request is made with that item, and the maneuver is read with a list of 14 items, not 13. What the library
  * passes on names each item by its number, so the apps get ExitInfo as item 13 like the others.
  *
- * Only the exact stock library is changed: the size and a hash of the whole file have to match.
+ * projection.ev-routing patches the same library (bin/lp-lib session) and may come first or second. It makes the lanes' row
+ * its own (0x4300), so the row is left alone here, and it moves the program headers to code it adds after the file's end.
+ *
+ * Only the exact stock library is changed: a hash of the whole file, without the places that package changes, has to match.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -24,7 +28,8 @@
 #include <string.h>
 
 #define SIZE 214252
-#define STOCK 0x536904824e8bd8e4ull /* ONPE.USA.S5W_M.V015.012.260507 */
+#define MAX (SIZE + 65536) /* with what projection.ev-routing adds */
+#define STOCK 0x21c05eadd135474dull /* ONPE.USA.S5W_M.V015.012.260507, zeros at OTHERS */
 #define CAVE 0x2e340
 
 static const uint8_t CODE[] = {
@@ -37,40 +42,54 @@ static const uint8_t CODE[] = {
     0xdc, 0x60, 0x70, 0x47,
 };
 static const uint8_t EXIT[] = {
-    0xf0, 0xb5, 0x9d, 0xb0, 0x04, 0x46, 0x0d, 0x46, 0x16, 0x46, 0x1f, 0x46, 0x23, 0x98, 0x05, 0xa9,
-    0x18, 0x22, 0x04, 0x3a, 0x83, 0x58, 0x8b, 0x50, 0xfb, 0xd1, 0x30, 0x30, 0x18, 0x31, 0x30, 0x22,
+    0xdd, 0xf8, 0x08, 0xc0, 0xbc, 0xf1, 0x06, 0x0f, 0x2c, 0xf6, 0x2a, 0xab, 0xf0, 0xb5, 0xa9, 0xb0,
+    0x04, 0x46, 0x0d, 0x46, 0x16, 0x46, 0x1f, 0x46, 0x2f, 0x98, 0x05, 0xa9, 0x18, 0x22, 0x0c, 0xfb,
+    0x02, 0xf2, 0x04, 0x3a, 0x83, 0x58, 0x8b, 0x50, 0xfb, 0xd1, 0x30, 0x30, 0x18, 0x31, 0x30, 0x22,
     0x04, 0x3a, 0x83, 0x58, 0x8b, 0x50, 0xfb, 0xd1, 0x30, 0x31, 0x18, 0x22, 0x00, 0x23, 0x04, 0x3a,
     0x8b, 0x50, 0xfc, 0xd1, 0x01, 0x23, 0x0b, 0x80, 0x03, 0x23, 0x4b, 0x80, 0x0c, 0x23, 0x4b, 0x60,
-    0x22, 0x98, 0x00, 0x90, 0x05, 0xa8, 0x01, 0x90, 0x24, 0x98, 0x02, 0x90, 0x25, 0x98, 0x03, 0x90,
-    0x26, 0x98, 0x04, 0x90, 0x20, 0x46, 0x29, 0x46, 0x32, 0x46, 0x3b, 0x46, 0xec, 0xf7, 0x00, 0xfb,
-    0x1d, 0xb0, 0xf0, 0xbd, 0xf0, 0xb5, 0xd9, 0xb0, 0x16, 0x46, 0x1f, 0x46, 0x05, 0xa9, 0x40, 0xf2,
+    0x2e, 0x98, 0x00, 0x90, 0x05, 0xa8, 0x01, 0x90, 0x30, 0x98, 0x02, 0x90, 0x31, 0x98, 0x03, 0x90,
+    0x32, 0x98, 0x04, 0x90, 0x20, 0x46, 0x29, 0x46, 0x32, 0x46, 0x3b, 0x46, 0xec, 0xf7, 0xf8, 0xfa,
+    0x29, 0xb0, 0xf0, 0xbd, 0xf0, 0xb5, 0xd9, 0xb0, 0x16, 0x46, 0x1f, 0x46, 0x05, 0xa9, 0x40, 0xf2,
     0x38, 0x12, 0x04, 0x3a, 0x83, 0x58, 0x8b, 0x50, 0xfb, 0xd1, 0x01, 0xf5, 0x9c, 0x71, 0x18, 0x22,
     0x00, 0x23, 0x04, 0x3a, 0x8b, 0x50, 0xfc, 0xd1, 0x0d, 0x23, 0x4b, 0x80, 0x0a, 0x23, 0x4b, 0x60,
     0x5e, 0x98, 0x00, 0x90, 0x5f, 0x98, 0x01, 0x90, 0x07, 0xa0, 0x01, 0x30, 0x02, 0x90, 0x61, 0x98,
     0x03, 0x90, 0x62, 0x98, 0x04, 0x90, 0x05, 0xa8, 0x0e, 0x21, 0x32, 0x46, 0x3b, 0x46, 0xeb, 0xf7,
-    0x99, 0xfd, 0x59, 0xb0, 0xf0, 0xbd, 0x00, 0xbf, 0x0d, 0x28, 0x08, 0xbf, 0x06, 0x20, 0xf4, 0xf7,
-    0xea, 0xbb,
+    0x91, 0xfd, 0x59, 0xb0, 0xf0, 0xbd, 0x00, 0xbf, 0x0d, 0x28, 0x08, 0xbf, 0x06, 0x20, 0xf4, 0xf7,
+    0xe2, 0xbb, 0x2d, 0x2e, 0x66, 0xf4, 0x77, 0xa9, 0x45, 0xf2, 0x04, 0x2c, 0x62, 0x45, 0x66, 0xf4,
+    0xb6, 0xa9, 0x28, 0x46, 0x49, 0x46, 0x3a, 0x46, 0x23, 0x46, 0xf5, 0xf7, 0xd3, 0xf8, 0xe6, 0xf7,
+    0xb4, 0xb9, 0x00, 0xbf,
 };
 #define END (CAVE + sizeof CODE + sizeof EXIT)
 /* The words changed: the stock value and ours. */
 static const struct { uint32_t at, was, now; } WORD[] = {
-    {0x84, 0x2e334, END},   /* the code segment's size in the file */
-    {0x88, 0x2e334, END},   /* and in memory */
+    {0x147de, 0xd1c32e2d, 0xbe4af019}, /* iAP2ControlSessionHandleMsg, the end of its loop: b.w EXIT's hook */
     {0x22cd0, 0x47702000, 0xbb36f00b}, /* iAP2ControlLaneInformationGroup: b.w CODE */
-    {0x30c80, 0x5202, 0x5204},          /* iAP2CtlHandleMsgFuncList, LaneGuidanceInformation */
     {0x232c4, 0xfb9ef7f7, 0xf86ef00b}, /* iAP2ControlRouteStartGuidanceUpdate: bl EXIT's send */
-    {0x23750, 0xfc1af7f6, 0xfe5af00a}, /* iAP2ControlRouteGuidanceManeuverUpdate: bl EXIT's recv */
+    {0x23750, 0xfc1af7f6, 0xfe62f00a}, /* iAP2ControlRouteGuidanceManeuverUpdate: bl EXIT's recv */
+};
+#define WORDS (sizeof WORD / sizeof *WORD)
+/* What projection.ev-routing changes in the stock bytes: the program headers' place and number, the data's size in memory,
+ * three branches, the request's list (count and address, three uses) and the lanes' row (number and function). */
+static const struct { uint32_t at, n; } OTHERS[] = {
+    {0x1c, 4}, {0x2c, 2}, {0xa8, 4}, {0x129ce, 4}, {0x1a1d2, 4}, {0x1aa04, 4}, {0x230b2, 1}, {0x230b8, 4}, {0x23210, 1},
+    {0x2323c, 4}, {0x232aa, 1}, {0x232dc, 4}, {0x30c80, 4}, {0x30c8c, 4},
 };
 
-static uint64_t hash(const uint8_t *p, size_t n) { /* FNV-1a */
+static uint64_t hash(const uint8_t *f) { /* FNV-1a */
+    static uint8_t p[SIZE];
     uint64_t h = 0xcbf29ce484222325ull;
-    while (n--) h = (h ^ *p++) * 0x100000001b3ull;
+    size_t i;
+    memcpy(p, f, SIZE);
+    for (i = 0; i < sizeof OTHERS / sizeof *OTHERS; i++) memset(p + OTHERS[i].at, 0, OTHERS[i].n);
+    for (i = 0; i < SIZE; i++) h = (h ^ p[i]) * 0x100000001b3ull;
     return h;
 }
 
 int main(int argc, char **argv) {
-    static uint8_t f[SIZE + 1];
+    static uint8_t f[MAX + 1];
+    static const uint32_t was[2] = {0x2e334, 0x2e334}, now[2] = {END, END}; /* the code segment's size, file and memory */
     size_t n, i, done = 0;
+    uint32_t ph;
     FILE *h;
 
     if (argc != 3) { puts("lp-lanes: usage: lp-lanes <in> <out>"); return 1; }
@@ -80,16 +99,23 @@ int main(int argc, char **argv) {
     if (ferror(h)) { puts("lp-lanes: cannot read the library"); return 1; }
     fclose(h);
 
-    if (n == SIZE) {
-        for (i = 0; i < sizeof WORD / sizeof *WORD; i++) done += !memcmp(f + WORD[i].at, &WORD[i].now, 4);
-        if (done == i && !memcmp(f + CAVE, CODE, sizeof CODE) && !memcmp(f + CAVE + sizeof CODE, EXIT, sizeof EXIT)) {
-            puts("lp-lanes: already patched");
-            return 10;
-        }
+    if (n < SIZE || n > MAX) { puts("lp-lanes: not the library this was made for, left as it is"); return 10; }
+    memcpy(&ph, f + 0x1c, 4);
+    if (ph > n - 0x60) { puts("lp-lanes: not the library this was made for, left as it is"); return 10; }
+    ph += 0x50; /* the third header, the code's: its two sizes */
+    for (i = 0; i < WORDS; i++) done += !memcmp(f + WORD[i].at, &WORD[i].now, 4);
+    if (done == WORDS && !memcmp(f + ph, now, 8) && !memcmp(f + CAVE, CODE, sizeof CODE) &&
+        !memcmp(f + CAVE + sizeof CODE, EXIT, sizeof EXIT)) {
+        puts("lp-lanes: already patched");
+        return 10;
     }
-    if (n != SIZE || hash(f, n) != STOCK) { puts("lp-lanes: not the library this was made for, left as it is"); return 10; }
+    if (hash(f) != STOCK || memcmp(f + ph, was, 8)) {
+        puts("lp-lanes: not the library this was made for, left as it is");
+        return 10;
+    }
 
-    for (i = 0; i < sizeof WORD / sizeof *WORD; i++) {
+    memcpy(f + ph, now, 8);
+    for (i = 0; i < WORDS; i++) {
         if (memcmp(f + WORD[i].at, &WORD[i].was, 4)) { puts("lp-lanes: unexpected bytes, left as it is"); return 10; }
         memcpy(f + WORD[i].at, &WORD[i].now, 4);
     }
@@ -97,7 +123,7 @@ int main(int argc, char **argv) {
     memcpy(f + CAVE + sizeof CODE, EXIT, sizeof EXIT);
 
     h = fopen(argv[2], "wb");
-    if (!h || fwrite(f, 1, SIZE, h) != SIZE || fclose(h)) { puts("lp-lanes: cannot write the library"); return 1; }
+    if (!h || fwrite(f, 1, n, h) != n || fclose(h)) { puts("lp-lanes: cannot write the library"); return 1; }
     puts("lp-lanes: patched");
     return 0;
 }
