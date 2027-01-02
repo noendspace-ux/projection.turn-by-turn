@@ -137,7 +137,7 @@ the icon shows. Icons 173/174 use the same `FORK_2` mapping. The 2026-12-22 CarP
 lean/keep chevrons in the AR HUD with this mapping; the distinct far-field bear arrow and flat-turn chevrons seen
 in stationary service-call tests were not representative of the moving route.
 
-Exact turns (1.4.9): plain and slight CarPlay turns (iAP2 1, 2, 20, 21, 49, 50) with an exit angle on the maneuver's
+Exact turns (1.4.11): plain and slight CarPlay turns (iAP2 1, 2, 20, 21, 49, 50) with an exit angle on the maneuver's
 side go out as `TURN` 13 at the nearest 45-degree arrow (under 68 degrees 45, from 113 on 135; slight always 45), with the
 junction roads and the exit road under the arrow. `aheadIcon` picks its icon by the same limits. Keeps (13, 14, 52, 53)
 stay `FORK_2`.
